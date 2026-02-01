@@ -1,6 +1,33 @@
-# Modern EdTech Platform
+# Education Management System (LMS)
 
-A production-ready Learning Management System (LMS) built with Next.js 14, Node.js, Express, and PostgreSQL.
+A comprehensive Education Management System built with Next.js (Frontend) and Express/Prisma (Backend).
+
+## Project Structure
+- `client/`: Next.js frontend application.
+- `server/`: Express.js backend API.
+
+## Deployment Instructions
+
+### 1. Backend (Render)
+- Go to [Render](https://render.com/).
+- Click **New +** > **Blueprint**.
+- Connect your GitHub repository.
+- Render will automatically detect `render.yaml` and set up the Express server and a PostgreSQL database.
+- **Note:** Ensure you update `server/prisma/schema.prisma` to use `provider = "postgresql"` before deploying.
+
+### 2. Frontend (Vercel)
+- Go to [Vercel](https://vercel.com/).
+- Import your GitHub repository.
+- Select the `client` folder as the Root Directory.
+- Add your environment variables (from `client/.env.local`).
+- Click **Deploy**.
+
+## Local Development
+1. Clone the repo.
+2. Install dependencies in both `client` and `server` folders.
+3. Set up `.env` files.
+4. Run `npm run dev` in both folders.
+
 
 ## Tech Stack
 

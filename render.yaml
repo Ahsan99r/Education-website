@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: education-api
+    env: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install && npm run prisma:generate && npm run build
+    startCommand: npm run prisma:push && npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: education-db
+          property: connectionString
+      - key: PORT
+        value: 10000
+      - key: JWT_SECRET
+        generateValue: true
+
+databases:
+  - name: education-db
+    plan: free
+    databaseName: education_mgmt
+    user: admin
