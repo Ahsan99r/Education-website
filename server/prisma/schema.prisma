@@ -1,0 +1,213 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  password        String
+  name            String
+  role            String    @default("STUDENT") // WAS ENUM
+  phone           String?
+  bio             String?   // WAS @db.Text
+  avatar          String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relations
+  courses         Course[]  @relation("InstructorCourses")
+  enrollments     Enrollment[]
+  certificates    Certificate[]
+  reviews         Review[]
+  payments        Payment[]
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  slug      String   @unique
+  courses   Course[]
+}
+
+model Course {
+  id              String      @id @default(uuid())
+  title           String
+  description     String?     // WAS @db.Text
+  thumbnail       String?
+  price           Float       @default(0)
+  level           String      @default("BEGINNER") // WAS ENUM
+  duration        String?
+  learningOutcomes String? // JSON string or newline separated
+  isPublished     Boolean     @default(false)
+  
+  instructorId    String
+  instructor      User        @relation("InstructorCourses", fields: [instructorId], references: [id])
+  
+  categoryId      String?
+  category        Category?   @relation(fields: [categoryId], references: [id])
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  modules         Module[]
+  enrollments     Enrollment[]
+  reviews         Review[]
+  payments        Payment[]
+  certificates    Certificate[]
+  batches         Batch[]
+}
+
+model Batch {
+  id          String   @id @default(uuid())
+  name        String
+  startDate   DateTime
+  endDate     DateTime
+  startTime   String
+  endTime     String
+  days        String   // e.g. "Mon, Wed, Fri"
+  maxStudents Int
+  
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  
+  enrollments Enrollment[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Module {
+  id          String   @id @default(uuid())
+  title       String
+  order       Int
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons     Lesson[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([courseId])
+}
+
+model Lesson {
+  id          String     @id @default(uuid())
+  title       String
+  description String?    // WAS @db.Text
+  type        String     @default("VIDEO") // WAS ENUM
+  videoUrl    String?
+  content     String?    // WAS @db.Text
+  duration    Int?       // In seconds
+  isFree      Boolean    @default(false)
+  order       Int
+  
+  moduleId    String
+  module      Module     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  
+  progress    LessonProgress[]
+  quiz        Quiz?
+
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([moduleId])
+}
+
+model Quiz {
+  id          String      @id @default(uuid())
+  lessonId    String      @unique
+  lesson      Lesson      @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  questions   Question[]
+}
+
+model Question {
+  id          String   @id @default(uuid())
+  quizId      String
+  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  text        String
+  options     String   // WAS Json (Stored as stringified JSON)
+  correctIdx  Int
+}
+
+model Enrollment {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  
+  batchId     String?
+  batch       Batch?   @relation(fields: [batchId], references: [id])
+  
+  mode        String   @default("ONLINE") // "ONLINE", "OFFLINE"
+
+  completedAt DateTime?
+  progress    Float    @default(0) // 0 to 100
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, courseId])
+  @@index([userId])
+  @@index([courseId])
+}
+
+model LessonProgress {
+  id          String   @id @default(uuid())
+  userId      String
+  lessonId    String
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  
+  isCompleted Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+}
+
+model Payment {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  courseId      String
+  course        Course   @relation(fields: [courseId], references: [id])
+  
+  stripeId      String   @unique
+  amount        Float
+  currency      String   @default("USD")
+  status        String   // "succeeded", "pending", "failed"
+  
+  createdAt     DateTime @default(now())
+}
+
+model Certificate {
+  id          String   @id @default(uuid())
+  uniqueCode  String   @unique // e.g., "CERT-12345"
+  pdfUrl      String?
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id])
+  
+  issuedAt    DateTime @default(now())
+}
+
+model Review {
+  id          String   @id @default(uuid())
+  rating      Int      // 1-5
+  comment     String?  // WAS @db.Text
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id])
+  
+  createdAt   DateTime @default(now())
+}
